@@ -1,0 +1,36 @@
+# Environment
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.idea/
+.vscode/
+.DS_Store
+
+# Raw downloads (re-create with scripts/prepare_data.py)
+data/raw/*
+!data/raw/.gitkeep
+!data/raw/README.md
+
+# Model binaries: keep the small deployment artifact, ignore anything else
+models/*
+!models/.gitkeep
+!models/final_model.joblib
+
+# Scratch output from notebook runs
+notebooks/*_partial.ipynb
+reports/single_nb_*.txt
+reports/*_console.txt
+
+# LaTeX build products
+reports/*.aux
+reports/*.log
+reports/*.out
+reports/*.toc
+reports/*.synctex.gz
+
+# Course materials (not part of the project deliverable)
+ML_Project-2_Statement.pdf
+Project2Selection_ML_Proof.png
+Screenshot *.png

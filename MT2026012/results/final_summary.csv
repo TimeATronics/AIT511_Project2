@@ -1,0 +1,10 @@
+item,value
+final_model,vote_logreg_svc_rf
+threshold,0.34
+cv_f1,0.9725644918631902
+cv_f1_std,0.01786340172002093
+holdout_recall,0.9761904761904762
+holdout_precision,1.0
+holdout_f1,0.9879518072289156
+holdout_false_negatives,1
+holdout_false_positives,0

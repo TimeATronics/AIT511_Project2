@@ -1,0 +1,278 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=1.8cm]{geometry}
+\emergencystretch=1em
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lmodern}
+
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{../MT2026012/figures/}{figures/}}
+
+\definecolor{accent}{HTML}{8A5A2B}
+\definecolor{sectionblue}{HTML}{1F4E5F}
+\titleformat{\section}{\normalfont\Large\bfseries\color{sectionblue}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{accent}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\color{accent}}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{3ex plus 0.5ex minus 0.3ex}{0.7ex plus 0.1ex}
+\titlespacing*{\subsection}{0pt}{2.4ex plus 0.4ex minus 0.2ex}{0.5ex plus 0.1ex}
+\titlespacing*{\subsubsection}{0pt}{1.9ex plus 0.3ex minus 0.2ex}{0.4ex}
+
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\color{accent}\rule{\textwidth}{0.8pt}}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.8pt}
+\renewcommand{\footrule}{\color{accent}\hrule height 0.8pt}
+\fancyfoot[C]{\thepage}
+
+\input{generated/numbers.tex}
+
+\title{\textbf{Machine Learning Course Project-II}\\[0.3em]
+       \large Breast Tumor Classification}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Team Name: Carrot}
+\begin{center}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}l>{\raggedright\arraybackslash}p{9.4cm}@{}}
+\toprule
+Name & Roll number & Contribution \\
+\midrule
+Aradhya Chakrabarti & MT2026012 & Problem framing, data cleaning, EDA, preprocessing, logistic and SVM experiments, threshold analysis, final model, report \\
+Ankit Lamba & MT2026122 & Decision tree, random forest, and bagging baselines; feature-engineering experiment; application testing \\
+Kunal Yadav & MT2026047 & Hyper-parameter tuning for k-NN, boosting, AdaBoost, and MLP; PCA/SVD and clustering; diagnostics \\
+Kshitij Beri & MT2026046 & Soft-voting ensembles, holdout evaluation, Streamlit application, reproducibility \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Source code}
+The notebook, report sources, saved model, and Streamlit application are in the project repository: \url{https://github.com/TimeATronics/AIT511_Project2}.
+
+\section{Problem and dataset}
+
+We classify a breast mass as benign or malignant from 30 numerical features computed from a digitised fine-needle aspirate image. This is Problem 3.4, breast tumour diagnosis classification. The features are ten cell-nucleus measurements, each summarised by its mean, standard error, and worst value. The target is binary,
+\[
+  Y=\begin{cases}1,&\text{malignant},\\0,&\text{benign}.\end{cases}
+\]
+The positive class is malignant, so a false negative (a malignant tumour classified as benign) is the costliest error. Recall is therefore the safety-critical metric; $F_1$ balances recall and precision and is used to rank models. A probabilistic classifier estimates the posterior
+\[
+  \pi_y(x)=P(Y=y\mid X=x)=\frac{p(x\mid y)\,p(y)}{p(x)}
+\]
+from the class-conditional density $p(x\mid y)$ and the prior $p(y)$, or fits $\pi(x)=P(Y=1\mid x)$ directly. The 0-1 loss is the error rate, and the Bayes optimal classifier is $f^*(x)=\arg\max_y \pi_y(x)$.
+
+The WDBC dataset from the UCI repository has 569 records and 30 numeric features. It fits the task because the target is a clear binary diagnosis, the inputs are numeric, and the sample supports repeated cross-validation. There are no missing values and no duplicate rows. The class prior is $p(Y=1)=212/569=0.373$, so a constant-benign classifier already scores 62.7\% accuracy while detecting no cancers. The dataset is a single historical source with no patient-grouping variable, so the split is at the record level.
+
+\section{Data loading and cleaning}
+
+The Kaggle copy of the data is read, the empty \texttt{Unnamed: 32} column is dropped, and the diagnosis labels are mapped from \texttt{M}/\texttt{B} to $1/0$. The patient identifier is removed because it is an arbitrary key. The notebook writes a tidy \texttt{wdbc.csv} and a fixed stratified 80/20 split: 455 training rows and 114 holdout rows. The holdout is not used for model selection. Unless stated otherwise, all scores below are cross-validation estimates on the 455 training rows.
+
+\section{Exploratory data analysis}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.32\linewidth}
+  \includegraphics[width=\linewidth]{eda_class_distribution.png}
+  \caption{Class distribution.}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.65\linewidth}
+  \includegraphics[width=\linewidth]{eda_key_boxplots.png}
+  \caption{Key features by diagnosis.}
+\end{subfigure}
+\caption{Class balance and the most discriminative feature families.}
+\label{fig:eda}
+\end{figure}
+
+Malignant tumours have larger radius, perimeter, area, concavity, and concave points, but the distributions overlap. No single feature is a perfect separator, which motivates a multivariate classifier and threshold analysis.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.47\linewidth]{eda_correlation.png}
+\caption{Feature correlation matrix. Radius, perimeter, and area correlate above 0.98; the mean, SE, and worst versions of each measurement are also strongly related.}
+\label{fig:corr}
+\end{figure}
+
+Radius, perimeter, and area are almost perfectly correlated. The design matrix is therefore ill-conditioned for unpenalised linear models; L2 regularisation stabilises the coefficients, L1 can select one of a correlated group, and PCA is meaningful. The correlation also means that permutation importance can share credit between redundant features.
+
+Most features are right-skewed and the IQR rule flags a small number of extreme records. These are genuine large or irregular nuclei, often malignant, so they are retained. Standardisation limits scale effects, and tree models are invariant to monotone transformations.
+
+\section{Feature engineering}
+
+Two candidate feature sets are tested. The first adds five \texttt{worst}$-$\texttt{mean} gaps (radius, texture, area, concavity, concave points), a concave-points/concavity ratio, and an area/perimeter ratio. The second applies $\log(1+x)$ to strongly skewed measurements. Both are compared with the original 30 features using the same folds; Table~\ref{tab:features} reports the result. Neither variant improves CV consistently, so the final model keeps the original features.
+
+\input{generated/feature_table.tex}
+
+\section{Data preprocessing}
+
+All transformations are wrapped in a scikit-learn \texttt{Pipeline}. Median imputation is a safety net for the engineered ratios, and standardisation is applied for logistic regression, LDA/QDA, naive Bayes, SVM, kNN, the MLP, and PCA. Trees receive the same pipeline; scaling does not change their splits. Because the pipeline is fitted inside each cross-validation fold, imputation and scaling never see the validation fold or the holdout.
+
+\section{Model evaluation}
+
+For the malignant class, let $\mathrm{TP},\mathrm{FP},\mathrm{FN},\mathrm{TN}$ be the confusion-matrix counts. Then
+\[
+  \mathrm{precision}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}},\qquad
+  \mathrm{recall}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}},\qquad
+  F_1=\frac{2\,\mathrm{precision}\,\mathrm{recall}}{\mathrm{precision}+\mathrm{recall}}.
+\]
+The ROC curve plots $\mathrm{TPR}=\mathrm{TP}/(\mathrm{TP}+\mathrm{FN})$ against $\mathrm{FPR}=\mathrm{FP}/(\mathrm{FP}+\mathrm{TN})$, and AUC summarises the ranking across thresholds. Accuracy is the complement of the 0-1 loss; balanced accuracy averages the per-class recalls. The primary protocol is stratified 5-fold cross-validation. The shortlist is re-evaluated with $5\times5$ repeated stratified CV, and the holdout is evaluated once. A fixed random state (42) is used for every split and model.
+
+\section{Baseline model comparison}
+
+The comparison covers logistic regression (L1/L2), Gaussian naive Bayes, LDA, QDA, decision tree, random forest, bagging, AdaBoost, gradient boosting, k-nearest neighbours, SVM with linear and RBF kernels, and a multi-layer perceptron. No dummy classifier, HistGradientBoosting, or XGBoost is used.
+
+LDA and QDA model $p(x\mid y)$ as Gaussian densities with a shared or class-specific covariance $\Sigma_y$; naive Bayes assumes $p(x\mid y)=\prod_j p(x_j\mid y)$; logistic regression fits $\pi(x)=\sigma(w^\top x)$ directly, where $z=w^\top x$ is the score, $\sigma(z)=1/(1+e^{-z})$, and $\ln(\pi/(1-\pi))=w^\top x$. A decision tree partitions the input space and scores splits by information gain using
+\[
+  H_l=-p_1\log_2 p_1-(1-p_1)\log_2(1-p_1),
+\]
+or by Gini reduction using $G_l=1-(p_1^2+p_0^2)$. Bagging fits trees on bootstrap samples and aggregates them; a random forest also samples features at each node. AdaBoost keeps a weight distribution $D_t(i)$ over the samples, computes the weighted error $\mathrm{er}_t$, sets
+$\alpha_t=\frac12\ln((1-\mathrm{er}_t)/\mathrm{er}_t)$, and predicts
+$F_{\mathrm{boost}}(x)=\operatorname{sign}(\sum_t\alpha_t f_t(x))$.
+For k-NN, $N_k(x_{\mathrm{new}})$ is the set of $k$ nearest training points and the local vote is
+$\hat y(x_{\mathrm{new}})=\frac1k\sum_{i\in N_k(x_{\mathrm{new}})}1\{y_i=y\}$.
+The SVM maximises the margin and uses the RBF kernel $K(x,x')=\exp(-\gamma\lVert x-x'\rVert^2)$; the MLP is trained by backpropagation with the binary cross-entropy loss.
+
+\input{generated/baseline_table.tex}
+
+The RBF SVM and logistic regression are the strongest baseline families. The single tree is weaker; the MLP is not automatically better on 455 training rows. Gaussian naive Bayes trails because the features are strongly correlated, and LDA is conservative: high precision, lower recall.
+
+\section{Hyper-parameter tuning}
+
+Each family is tuned with the same 5-fold protocol. Logistic regression is swept over penalty $\{$L1, L2$\}$, $C\in\{0.01,0.1,1,10,100\}$, and class weighting; the SVM over kernel $\{$linear, RBF$\}$, the same $C$ grid, and $\gamma\in\{$scale, $0.01$, $0.05\}$; kNN over $k\in\{3,5,7,9,11,15\}$ and uniform/distance weights; the tree over depth, leaf size, and Gini/entropy; the forest over 300/500 trees, depth, leaf size, and feature sampling; boosting over 200/400 trees, learning rate, and depth; AdaBoost and bagging over their respective sizes; and the MLP over hidden width, activation (ReLU, logistic, tanh), and weight decay.
+
+The selected configuration for each tuned family is in Table~\ref{tab:tuning}. LDA, QDA, and Gaussian naive Bayes use the default implementations because they have no tuning grid.
+
+\input{generated/tuning_table.tex}
+
+The best configuration from each family is carried forward. The later experiments reuse these tuned configurations rather than assuming a setting in advance.
+
+\section{Experiments}
+
+\subsection{Class weighting}
+
+Reweighting is tested directly, without resampling. Balanced logistic regression improves recall relative to the unweighted variant, which is why it remains a final candidate. The effect on the forest is smaller.
+
+\subsection{Dimensionality reduction}
+
+PCA centres the data at the sample mean $\bar x$, forms the centred matrix $\tilde X$, computes the sample covariance
+\[
+  C=\frac{1}{n-1}\tilde X^\top\tilde X,
+\]
+and projects onto the leading eigenvectors $v_1,\ldots,v_k$: $Z=\tilde X V_k$. About 10 components explain 95\% of the standardised variance. PCA and truncated SVD preserve most of the performance but do not beat the full 30-feature models, so they are used for visualisation and compression rather than as the final representation. Figure~\ref{fig:pca} shows the first two components.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.42\linewidth]{pca_scatter_diagnosis.png}
+\caption{PCA projection coloured by diagnosis.}
+\label{fig:pca}
+\end{figure}
+
+\subsection{Ensembles}
+
+Soft-voting combinations of the tuned logistic regression, SVM, and random forest are tested. On this single 5-fold comparison the two-model vote is highest, but adding the random forest gives the best score under the $5\times5$ repeated CV used for the shortlist. Both vote configurations are carried forward, and the final choice is left to Section 12.
+
+\section{Unsupervised analysis}
+
+K-Means alternates the assignment step with the centroid update
+$c_j=\sum_i 1\{c(i)=j\}x_i/\sum_i 1\{c(i)=j\}$ and minimises inertia (WCSS). The silhouette of a point is $s_i=(b_i-a_i)/\max(a_i,b_i)$, where $a_i$ is the mean intra-cluster distance and $b_i$ the mean distance to the nearest other cluster. DBSCAN uses a radius $\varepsilon$ and minPts and labels isolated points as noise. A Gaussian mixture models
+$p(x)=\sum_{k=1}^K w_k G(x\mid\mu_k,\Sigma_k)$ and fits it by EM; $p(G=k\mid x_i)$ is the soft assignment.
+
+K-Means and the Gaussian mixture recover two groups that align with the diagnosis but are not identical to it. DBSCAN is sensitive to the density scale in 30 dimensions; the clustering table records the noise fraction and the number of clusters for each setting. Clustering is exploratory here, not a classifier.
+
+\section{Model diagnostics}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{diagnostics_confusion_matrices.png}
+\caption{Out-of-fold confusion matrices for the three leading models.}
+\label{fig:confusion}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{diagnostics_roc_pr.png}
+\caption{Out-of-fold ROC and precision-recall curves for the selected model.}
+\label{fig:rocpr}
+\end{figure}
+
+The confusion matrices show where the remaining errors sit. The ROC and PR curves are both close to the top-left corner; the PR curve is the more informative view because the positive class is the minority. The calibration and learning curves show that the model is stable and that additional training rows would give only a small gain.
+
+Permutation importance on an internal validation split ranks the worst-nucleus texture, symmetry, and concave points first. This is a model diagnostic, not a causal ranking: correlated features share credit.
+
+\section{Cross-validation and final model}
+
+\input{generated/shortlist_table.tex}
+
+The shortlist is evaluated with $5\times5$ repeated stratified CV. The selected model is \FinalModel, with CV $F_1=\FinalCVFone\pm\FinalCVFoneStd$, recall $\FinalCVRecall$, precision $\FinalCVPrecision$, and ROC-AUC $\FinalCVRocAuc$. The runner-up is close, so both are treated as viable choices. The final choice is based on training-fold CV only.
+
+\section{Threshold and holdout evaluation}
+
+The decision rule thresholds the estimated posterior $\hat\pi(x)=P(Y=1\mid x)$. The threshold is chosen on out-of-fold predictions: maximise recall subject to precision at least $0.95$. This selects threshold \FinalThreshold. The 0.50 threshold is reported alongside it.
+
+\input{generated/holdout_table.tex}
+
+At the tuned threshold the model misses \HoldoutFN{} malignant case and raises \HoldoutFP{} false positives on the 114-row holdout: recall \HoldoutRecall, precision \HoldoutPrecision, $F_1=\HoldoutFone$, accuracy \HoldoutAcc. At 0.50 the recall is \HoldoutRecallFifty, precision \HoldoutPrecisionFifty, and $F_1=\HoldoutFoneFifty$, so the tuned threshold removes one false negative without adding a false positive. The difference is a single case; the confidence interval for recall is wide because the holdout contains only 42 malignant records, and both operating points are reported.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\linewidth]{threshold_analysis.png}
+\caption{Precision, recall, specificity, and $F_1$ as functions of the threshold on out-of-fold predictions.}
+\label{fig:threshold}
+\end{figure}
+
+\section{Streamlit application}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{app_prediction.png}
+\caption{The Streamlit application: input tabs, probability, decision, and permutation feature importance.}
+\label{fig:app}
+\end{figure}
+
+The application loads the saved pipeline, feature order, and threshold. It provides mean/SE/worst input tabs, benign and malignant presets, a threshold slider, the malignant probability and decision, and a bar chart of the most important features. It does not retrain. A second tab summarises the problem, validation design, model comparison, holdout results, and limitations, and offers the report PDF for download.
+
+\section{Limitations, assumptions, and future work}
+
+Built as a course project rather than a clinical tool, this model rests on a single historical dataset of 569 records. We treat the records as independent and the diagnosis labels as correct, and because there are no patient identifiers the split is at record level. A false positive is assumed to cost less than a false negative, so the threshold keeps precision at or above 0.95.
+
+The small holdout, with 42 malignant cases, leaves a wide uncertainty interval around recall: one extra false negative moves it by about 2.4 percentage points. The model has not been tested on another cohort, hospital, or scanner, and the features are summaries of cell nuclei rather than the original slides, so predictions cannot be checked against the images.
+
+External validation is the first next step, followed by patient-level splits if identifiers become available. Calibration and cost-sensitive learning would set the threshold from explicit error costs rather than a fixed precision constraint, and more malignant cases would narrow the intervals.
+
+\section{Conclusion}
+
+Regularised logistic regression and the RBF SVM were the strongest single models. A soft-voting ensemble of both with a random forest gave the best $5\times5$ repeated-CV score, and the holdout was used only for the final estimate. Balanced class weights raised recall, which matters when a missed malignancy is the costlier error. Domain ratios, log1p transforms, polynomial features, PCA, and SVD did not improve on the original 30 features, and clustering separated the classes less cleanly than the supervised model. On the holdout the tuned threshold missed one malignant case and raised no false positives. At 0.50 the model missed two, still with no false positives.
+
+\begin{thebibliography}{9}
+\footnotesize
+\bibitem{street1993}
+W.~N. Street, W.~H. Wolberg, and O.~L. Mangasarian. Nuclear feature extraction for breast tumor diagnosis. In \emph{IS\&T/SPIE 1993 International Symposium on Electronic Imaging}, volume 1905, pages 861-870, 1993.
+
+\bibitem{mangasarian1995}
+O.~L. Mangasarian, W.~N. Street, and W.~H. Wolberg. Breast cancer diagnosis and prognosis via linear programming. \emph{Operations Research}, 43(4):570-577, 1995.
+
+\bibitem{pedregosa2011}
+F.~Pedregosa et al. Scikit-learn: Machine learning in Python. \emph{Journal of Machine Learning Research}, 12:2825-2830, 2011.
+
+\bibitem{uci}
+UCI Machine Learning Repository. Breast Cancer Wisconsin (Diagnostic) dataset, id 17. \url{https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic}, accessed 2026-11-24.
+\end{thebibliography}
+
+\end{document}

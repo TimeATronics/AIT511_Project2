@@ -1,0 +1,23 @@
+\begin{table}[H]
+\centering
+\caption{Final shortlist, $5\times5$ repeated stratified CV (25 folds).}
+\label{tab:shortlist}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & $F_1$ (mean $\pm$ std) & Recall & Precision & ROC-AUC \\
+\midrule
+Soft vote: logistic + SVC + RF & 0.9726 $\pm$ 0.0179 & 0.9624 & 0.9834 & 0.9942 \\
+Soft vote: logistic + SVC & 0.9720 $\pm$ 0.0174 & 0.9624 & 0.9824 & 0.9945 \\
+Logistic regression (best) & 0.9686 $\pm$ 0.0194 & 0.9612 & 0.9766 & 0.9940 \\
+SVC (best) & 0.9683 $\pm$ 0.0194 & 0.9671 & 0.9700 & 0.9931 \\
+k-NN (best) & 0.9570 $\pm$ 0.0276 & 0.9282 & 0.9890 & 0.9819 \\
+AdaBoost (best) & 0.9536 $\pm$ 0.0273 & 0.9271 & 0.9832 & 0.9904 \\
+Gradient boosting (best) & 0.9454 $\pm$ 0.0312 & 0.9329 & 0.9602 & 0.9901 \\
+Random forest (best) & 0.9409 $\pm$ 0.0314 & 0.9294 & 0.9550 & 0.9857 \\
+MLP (best) & 0.9309 $\pm$ 0.0436 & 0.9200 & 0.9446 & 0.9867 \\
+Bagging (best) & 0.9289 $\pm$ 0.0377 & 0.9129 & 0.9484 & 0.9852 \\
+Decision tree (best) & 0.9075 $\pm$ 0.0418 & 0.8941 & 0.9247 & 0.9348 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,20 @@
+[project]
+name = "ait511-project2-breast-tumour"
+version = "0.1.0"
+description = "AIT511 Project-II: breast tumour diagnosis classification on the WDBC dataset"
+requires-python = ">=3.12"
+dependencies = [
+    "joblib>=1.4",
+    "jupyterlab>=4.2",
+    "matplotlib>=3.9",
+    "nbconvert>=7.16",
+    "nbformat>=5.10",
+    "notebook>=7.2",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "scikit-learn>=1.5",
+    "scipy>=1.12",
+    "seaborn>=0.13",
+    "streamlit>=1.40",
+    "tqdm>=4.66",
+]

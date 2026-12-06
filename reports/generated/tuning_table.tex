@@ -1,0 +1,21 @@
+\begin{table}[H]
+\centering
+\caption{Selected configuration for each tuned family (stratified 5-fold CV).}
+\label{tab:tuning}
+\small
+\begin{tabular}{@{}lp{7.2cm}cc@{}}
+\toprule
+Model & Configuration & $F_1$ & Recall \\
+\midrule
+Logistic regression & L2, $C=0.1$, balanced & 0.9674 & 0.9588 \\
+SVC & RBF, $C=10$, $\gamma$=scale & 0.9674 & 0.9647 \\
+k-NN & $k=3$, uniform & 0.9633 & 0.9353 \\
+Decision tree & depth 4, leaf 1, entropy & 0.9066 & 0.8882 \\
+Random forest & 500 trees, unlimited depth, leaf 1, max feat 0.5 & 0.9554 & 0.9471 \\
+Gradient boosting & 200 trees, learning rate 0.10, depth 2 & 0.9645 & 0.9588 \\
+AdaBoost & 300 trees, learning rate 0.10 & 0.9573 & 0.9353 \\
+Bagging & 50 trees, max samples 0.70 & 0.9451 & 0.9235 \\
+MLP & 64 hidden, tanh, $\alpha=10^{-4}$ & 0.9551 & 0.9353 \\
+\bottomrule
+\end{tabular}
+\end{table}

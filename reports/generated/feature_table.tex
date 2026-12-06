@@ -1,0 +1,19 @@
+\begin{table}[H]
+\centering
+\caption{Feature-engineering experiments (stratified 5-fold CV).}
+\label{tab:features}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Variant & $F_1$ (mean $\pm$ std) & Recall & Precision \\
+\midrule
+Logistic, base & 0.9674 $\pm$ 0.0122 & 0.9588 & 0.9766 \\
+SVC, base & 0.9674 $\pm$ 0.0127 & 0.9647 & 0.9711 \\
+Logistic, log1p & 0.9619 $\pm$ 0.0080 & 0.9647 & 0.9600 \\
+SVC, log1p & 0.9618 $\pm$ 0.0085 & 0.9647 & 0.9601 \\
+Logistic, quadratic & 0.9618 $\pm$ 0.0236 & 0.9529 & 0.9723 \\
+SVC, domain & 0.9397 $\pm$ 0.0245 & 0.9235 & 0.9582 \\
+Logistic, domain & 0.9267 $\pm$ 0.0312 & 0.9294 & 0.9242 \\
+\bottomrule
+\end{tabular}
+\end{table}

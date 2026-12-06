@@ -1,0 +1,26 @@
+\begin{table}[H]
+\centering
+\caption{Baseline comparison of the model families (stratified 5-fold CV).}
+\label{tab:baseline}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & $F_1$ & Recall & Precision & ROC-AUC \\
+\midrule
+SVC (RBF) & 0.9670 & 0.9588 & 0.9773 & 0.9949 \\
+Logistic L2 & 0.9640 & 0.9529 & 0.9771 & 0.9959 \\
+Logistic L1 & 0.9638 & 0.9471 & 0.9822 & 0.9959 \\
+Gradient boosting & 0.9615 & 0.9529 & 0.9702 & 0.9922 \\
+AdaBoost & 0.9612 & 0.9471 & 0.9771 & 0.9954 \\
+SVC (linear) & 0.9544 & 0.9353 & 0.9768 & 0.9942 \\
+QDA & 0.9542 & 0.9294 & 0.9818 & 0.9917 \\
+k-NN ($k=5$) & 0.9510 & 0.9176 & 0.9875 & 0.9879 \\
+Random forest & 0.9490 & 0.9353 & 0.9641 & 0.9879 \\
+LDA & 0.9369 & 0.8882 & 0.9935 & 0.9938 \\
+Bagging & 0.9366 & 0.9176 & 0.9584 & 0.9844 \\
+Gaussian NB & 0.9170 & 0.9118 & 0.9247 & 0.9870 \\
+MLP & 0.9133 & 0.9471 & 0.8847 & 0.9830 \\
+Decision tree & 0.8996 & 0.9000 & 0.9018 & 0.9455 \\
+\bottomrule
+\end{tabular}
+\end{table}

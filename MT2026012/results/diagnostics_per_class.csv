@@ -1,0 +1,6 @@
+class,precision,recall,f1-score,support
+benign,0.9791,0.986,0.9825,285.0
+malignant,0.9762,0.9647,0.9704,170.0
+accuracy,0.978,0.978,0.978,0.978
+macro avg,0.9776,0.9753,0.9765,455.0
+weighted avg,0.978,0.978,0.978,455.0
